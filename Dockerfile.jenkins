@@ -1,0 +1,9 @@
+FROM jenkins/jenkins:2.541.3-jdk17
+
+USER root
+
+COPY --from=docker:cli /usr/local/bin/docker /usr/local/bin/docker
+
+RUN curl -fsSL https://dl.k8s.io/release/v1.36.1/bin/linux/amd64/kubectl -o /usr/local/bin/kubectl && chmod +x /usr/local/bin/kubectl
+
+USER jenkins
