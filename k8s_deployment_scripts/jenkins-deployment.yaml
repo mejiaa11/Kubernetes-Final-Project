@@ -4,20 +4,42 @@ metadata:
   name: jenkins
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
-    matchLabels: { app: jenkins }
+    matchLabels:
+      app: jenkins
   template:
     metadata:
-      labels: { app: jenkins }
+      labels:
+        app: jenkins
     spec:
       containers:
         - name: jenkins
-          image: jenkins/jenkins:lts-jdk17
+          image: jenkins-final:latest
+          imagePullPolicy: IfNotPresent
           ports:
-            - { containerPort: 8080 }
-            - { containerPort: 50000 }
+            - containerPort: 8080
+            - containerPort: 50000
           volumeMounts:
-            - { name: jenkins-home, mountPath: /var/jenkins_home }
+            - name: jenkins-home
+              mountPath: /var/jenkins_home
+            - name: docker-socket
+              mountPath: /var/run
+        - name: docker-engine
+          image: docker:29-dind
+          args:
+            - "--host=unix:///var/run/docker.sock"
+            - "--group=1000"
+            - "--insecure-registry=nexus:8082"
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: docker-socket
+              mountPath: /var/run
       volumes:
         - name: jenkins-home
+          persistentVolumeClaim:
+            claimName: jenkins-pvc
+        - name: docker-socket
           emptyDir: {}
